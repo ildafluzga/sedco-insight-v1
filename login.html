@@ -143,56 +143,56 @@ button {
 
 </div>
 
+<script type="module">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const SUPABASE_URL = "https://emqeiptftaprfyzvesyr.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_HswXira6y9F6R-0u3fYggw_C-uMu4l7";
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+import { supabase } from './supabase-config.js';
 
 const message = document.getElementById('message');
 
 async function checkUserRole() {
-  const { data: { session }, error: sessionError } =
+
+  const { data: { session } } =
     await supabase.auth.getSession();
 
-  if (sessionError || !session) return false;
+  if (!session) return false;
 
-  const { data: roleData, error: roleError } = await supabase
+  const { data, error } = await supabase
     .from('app_user_roles')
     .select('role')
     .eq('user_id', session.user.id)
     .maybeSingle();
 
-  if (roleError || !roleData) {
+  if (error || !data) {
     await supabase.auth.signOut();
-    message.textContent = roleError
-      ? 'Role verification failed: ' + roleError.message
-      : 'Your account has no assigned access role.';
+    message.textContent =
+      'Your account has no assigned access role.';
     return false;
   }
 
   return true;
 }
 
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
+// Email + Password Login
+document.getElementById('loginForm')
+.addEventListener('submit', async (e) => {
+
   e.preventDefault();
-  message.style.color = '#526174';
+
   message.textContent = 'Signing in...';
 
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
+  const email =
+    document.getElementById('email').value;
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
+  const password =
+    document.getElementById('password').value;
+
+  const { error } = await supabase.auth
+    .signInWithPassword({
+      email,
+      password
+    });
 
   if (error) {
-    message.style.color = '#bd3542';
     message.textContent = error.message;
     return;
   }
@@ -202,30 +202,34 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   }
 });
 
-document.getElementById('googleLogin').addEventListener('click', async () => {
-  message.style.color = '#526174';
+// Google Login
+document.getElementById('googleLogin')
+.addEventListener('click', async () => {
+
   message.textContent = 'Connecting to Google...';
 
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: window.location.origin + '/index.html'
-    }
-  });
+  const { error } = await supabase.auth
+    .signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin +
+          '/index.html'
+      }
+    });
 
   if (error) {
-    message.style.color = '#bd3542';
     message.textContent = error.message;
   }
 });
 
-// If a valid session already exists, skip the login screen.
-(async () => {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session && await checkUserRole()) {
-    window.location.replace('./index.html');
-  }
-})();
+// Already logged in?
+const { data: { session } } =
+  await supabase.auth.getSession();
+
+if (session && await checkUserRole()) {
+  window.location.replace('./index.html');
+}
+
 </script>
 
 </body>
