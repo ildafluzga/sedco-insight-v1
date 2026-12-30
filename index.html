@@ -947,6 +947,56 @@ const SUPABASE_URL = "https://emqeiptftaprfyzvesyr.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_HswXira6y9F6R-0u3fYggw_C-uMu4l7";
 
 const supabaseClient = window.supabase.createClient(
+ 
+// =====================================
+// SEDCO INSIGHT - SUPABASE AUTHENTICATION
+// =====================================
+
+// LOGIN
+async function loginUser(email, password) {
+    const { data, error } = await supabaseClient.auth
+        .signInWithPassword({
+            email: email,
+            password: password
+        });
+
+    if (error) {
+        alert("Login gagal: " + error.message);
+        return;
+    }
+
+    // Check user role
+    const { data: roleData, error: roleError } =
+        await supabaseClient
+            .from("app_user_roles")
+            .select("role")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+
+    if (roleError || !roleData) {
+        await supabaseClient.auth.signOut();
+        alert("User role tidak dijumpai.");
+        return;
+    }
+
+    console.log("Login successful:", data.user.email);
+    console.log("User role:", roleData.role);
+
+    window.location.href = "index.html";
+}
+
+// LOGOUT
+async function logoutUser() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert(error.message);
+        return;
+    }
+
+    window.location.href = "login.html";
+}
+
     SUPABASE_URL,
     SUPABASE_ANON_KEY
 );
