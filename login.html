@@ -145,7 +145,11 @@ button {
 
 <script type="module">
 
-import { supabase } from './supabase-config.js';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://emqeiptftaprfyzvesyr.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_HswXira6y9F6R-0u3fYggw_C-uMu4l7';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const message = document.getElementById('message');
 
@@ -186,19 +190,20 @@ document.getElementById('loginForm')
   const password =
     document.getElementById('password').value;
 
-  const { error } = await supabase.auth
-    .signInWithPassword({
-      email,
-      password
-    });
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) {
-    message.textContent = error.message;
-    return;
-  }
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
 
-  if (await checkUserRole()) {
-    window.location.replace('./index.html');
+    if (await checkUserRole()) {
+      window.location.replace('./index.html');
+    }
+  } catch (err) {
+    console.error('SEDCO login error:', err);
+    message.textContent = 'Login error: ' + (err?.message || String(err));
   }
 });
 
