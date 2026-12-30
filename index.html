@@ -939,71 +939,67 @@ window.addEventListener('resize',()=>{drawPie('pieDash',totals().rec,totals().ex
 applyTheme(document.body.dataset.theme||'dark');
 load().catch(e=>{document.body.innerHTML='<div style="padding:30px">Ralat membuka pangkalan data browser: '+esc(e.message)+'. Sila gunakan Chrome atau Edge dengan IndexedDB diaktifkan.</div>'});
 </script>
-<!-- SUPABASE CLIENT + AUTH GUARD -->
+<!-- SUPABASE CLIENT -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL = "https://emqeiptftaprfyzvesyr.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_HswXira6y9F6R-0u3fYggw_C-uMu4l7";
+const SUPABASE_ANON_KEY = "sb_publishable_HswXira6y9F6R-0u3fYggw_C-uMu4l7";
 
 const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+ 
+// =====================================
+// SEDCO INSIGHT - SUPABASE AUTHENTICATION
+// =====================================
 
-async function verifyDashboardAccess() {
-  try {
-    const { data: { session }, error: sessionError } =
-      await supabaseClient.auth.getSession();
+// LOGIN
+async function loginUser(email, password) {
+    const { data, error } = await supabaseClient.auth
+        .signInWithPassword({
+            email: email,
+            password: password
+        });
 
-    if (sessionError || !session) {
-      window.location.replace('./login.html');
-      return;
+    if (error) {
+        alert("Login gagal: " + error.message);
+        return;
     }
 
-    const { data: roleData, error: roleError } = await supabaseClient
-      .from('app_user_roles')
-      .select('role')
-      .eq('user_id', session.user.id)
-      .maybeSingle();
+    // Check user role
+    const { data: roleData, error: roleError } =
+        await supabaseClient
+            .from("app_user_roles")
+            .select("role")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
 
     if (roleError || !roleData) {
-      await supabaseClient.auth.signOut();
-      alert(roleError
-        ? 'Role verification failed: ' + roleError.message
-        : 'Akses ditolak: role pengguna tidak dijumpai.');
-      window.location.replace('./login.html');
-      return;
+        await supabaseClient.auth.signOut();
+        alert("User role tidak dijumpai.");
+        return;
     }
 
-    // Expose authenticated identity for future UI integration.
-    window.sedcoAuth = {
-      user: session.user,
-      role: roleData.role
-    };
+    console.log("Login successful:", data.user.email);
+    console.log("User role:", roleData.role);
 
-    const userPill = document.querySelector('.userpill');
-    if (userPill) {
-      userPill.textContent = session.user.email + ' · ' + roleData.role;
-    }
-
-    document.documentElement.classList.remove('auth-pending');
-  } catch (err) {
-    console.error('Dashboard authentication error:', err);
-    alert('Tidak dapat mengesahkan sesi login. Sila cuba login semula.');
-    window.location.replace('./login.html');
-  }
+    window.location.href = "index.html";
 }
 
-document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-  const { error } = await supabaseClient.auth.signOut();
-  if (error) {
-    alert('Logout gagal: ' + error.message);
-    return;
-  }
-  window.location.replace('./login.html');
-});
+// LOGOUT
+async function logoutUser() {
+    const { error } = await supabaseClient.auth.signOut();
 
-verifyDashboardAccess();
+    if (error) {
+        alert(error.message);
+        return;
+    }
+
+    window.location.href = "login.html";
+}
+
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
 </script>
 </body>
 </html>
