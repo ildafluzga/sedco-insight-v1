@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEDCO Insight | Login</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f4f6fa;
+  color: #24344d;
+}
+
+.login-card {
+  background: white;
+  width: min(420px, 92%);
+  padding: 38px;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.07);
+}
+
+h1 {
+  text-align: center;
+  font-size: 25px;
+  letter-spacing: 1px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #8490a2;
+  font-size: 13px;
+  margin-bottom: 30px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  margin: 16px 0 7px;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dce2eb;
+  border-radius: 7px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #345b91;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.primary {
+  background: #243c65;
+  color: white;
+}
+
+.google {
+  background: white;
+  border: 1px solid #dce2eb;
+  color: #24344d;
+}
+
+#message {
+  font-size: 13px;
+  margin-top: 15px;
+  text-align: center;
+  color: #bd3542;
+}
+
+.footer {
+  text-align: center;
+  color: #98a1ae;
+  font-size: 11px;
+  margin-top: 28px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+  <h1>SEDCO INSIGHT</h1>
+
+  <div class="subtitle">
+    SEDCO PROJECT MANAGEMENT & FINANCIAL MONITORING
+  </div>
+
+  <form id="loginForm">
+
+    <label>Email Address</label>
+    <input
+      type="email"
+      id="email"
+      placeholder="Enter your work email"
+      required
+    >
+
+    <label>Password</label>
+    <input
+      type="password"
+      id="password"
+      placeholder="Enter your password"
+      required
+    >
+
+    <button class="primary" type="submit">
+      Sign In
+    </button>
+
+  </form>
+
+  <button class="google" id="googleLogin">
+    Continue with Google
+  </button>
+
+  <div id="message" role="status"></div>
+
+  <div class="footer">
+    Authorised SEDCO personnel only
+  </div>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://emqeiptftaprfyzvesyr.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_HswXira6y9F6R-0u3fYggw_C-uMu4l7";
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const message = document.getElementById('message');
+
+async function checkUserRole() {
+  const { data: { session }, error: sessionError } =
+    await supabase.auth.getSession();
+
+  if (sessionError || !session) return false;
+
+  const { data: roleData, error: roleError } = await supabase
+    .from('app_user_roles')
+    .select('role')
+    .eq('user_id', session.user.id)
+    .maybeSingle();
+
+  if (roleError || !roleData) {
+    await supabase.auth.signOut();
+    message.textContent = roleError
+      ? 'Role verification failed: ' + roleError.message
+      : 'Your account has no assigned access role.';
+    return false;
+  }
+
+  return true;
+}
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  message.style.color = '#526174';
+  message.textContent = 'Signing in...';
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.style.color = '#bd3542';
+    message.textContent = error.message;
+    return;
+  }
+
+  if (await checkUserRole()) {
+    window.location.replace('./index.html');
+  }
+});
+
+document.getElementById('googleLogin').addEventListener('click', async () => {
+  message.style.color = '#526174';
+  message.textContent = 'Connecting to Google...';
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin + '/index.html'
+    }
+  });
+
+  if (error) {
+    message.style.color = '#bd3542';
+    message.textContent = error.message;
+  }
+});
+
+// If a valid session already exists, skip the login screen.
+(async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session && await checkUserRole()) {
+    window.location.replace('./index.html');
+  }
+})();
+</script>
+
+</body>
+</html>
