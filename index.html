@@ -926,4 +926,15 @@ window.addEventListener('resize',()=>{drawPie('pieDash',totals().rec,totals().ex
 applyTheme(document.body.dataset.theme||'dark');
 load().catch(e=>{document.body.innerHTML='<div style="padding:30px">Ralat membuka pangkalan data browser: '+esc(e.message)+'. Sila gunakan Chrome atau Edge dengan IndexedDB diaktifkan.</div>'});
 </script>
-</body></html>
+<!-- SUPABASE CLIENT -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "MASUKKAN_PROJECT_URL";
+const SUPABASE_ANON_KEY = "MASUKKAN_PUBLISHABLE_KEY";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+</script></body></html>
